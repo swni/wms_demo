@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shendu.wms.mapper.DailyInventoryStatMapper">
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, stat_date, repository_id, repository_code, in_count, out_count,
+        begin_stock, end_stock, create_time, update_time
+    </sql>
+
+    <!-- 分页查询库存统计数据 -->
+    <select id="queryByPage" resultType="com.shendu.wms.entity.DailyInventoryStat">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM daily_inventory_stat
+        <where>
+            <if test="repositoryId != null">
+                AND repository_id = #{repositoryId}
+            </if>
+            <if test="startDate != null">
+                AND stat_date >= #{startDate}
+            </if>
+            <if test="endDate != null">
+                AND stat_date &lt;= #{endDate}
+            </if>
+        </where>
+        ORDER BY stat_date DESC, repository_id ASC
+    </select>
+
+    <!-- 根据日期和仓库ID查询统计数据 -->
+    <select id="getByDateAndRepo" resultType="com.shendu.wms.entity.DailyInventoryStat">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM daily_inventory_stat
+        WHERE stat_date = #{statDate}
+        AND repository_id = #{repositoryId}
+        LIMIT 1
+    </select>
+
+    <!-- 批量插入或更新统计数据 -->
+    <insert id="batchInsertOrUpdate">
+        INSERT INTO daily_inventory_stat (
+        stat_date, repository_id, repository_code, in_count, out_count,
+        begin_stock, end_stock, create_time, update_time
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.statDate},
+            #{item.repositoryId},
+            #{item.repositoryCode},
+            #{item.inCount},
+            #{item.outCount},
+            #{item.beginStock},
+            #{item.endStock},
+            CURRENT_TIMESTAMP,
+            CURRENT_TIMESTAMP
+            )
+        </foreach>
+        ON CONFLICT (stat_date, repository_id) DO UPDATE SET
+        repository_code = EXCLUDED.repository_code,
+        in_count = EXCLUDED.in_count,
+        out_count = EXCLUDED.out_count,
+        begin_stock = EXCLUDED.begin_stock,
+        end_stock = EXCLUDED.end_stock,
+        update_time = CURRENT_TIMESTAMP
+    </insert>
+
+<!--    &lt;!&ndash; 从流水表计算指定日期的统计数据 &ndash;&gt;-->
+<!--    <select id="calculateDailyStat" resultType="com.shendu.wms.entity.DailyInventoryStat">-->
+<!--        WITH daily_operate AS (-->
+<!--        SELECT-->
+<!--        l.repository_id,-->
+<!--        r.repository_code,-->
+<!--        SUM(CASE WHEN l.operated_storage_count > 0 THEN l.operated_storage_count ELSE 0 END) AS in_count,-->
+<!--        SUM(CASE WHEN l.operated_storage_count &lt; 0 THEN ABS(l.operated_storage_count) ELSE 0 END) AS out_count,-->
+<!--        LAST_VALUE(l.after_quantity) OVER (PARTITION BY l.repository_id ORDER BY l.create_at) AS end_stock-->
+<!--        FROM logging l-->
+<!--        LEFT JOIN repository r ON l.repository_id = r.id-->
+<!--        WHERE l.create_at >= #{statDate}::timestamp-->
+<!--        AND l.create_at < (#{statDate} + INTERVAL '1 day')::timestamp-->
+<!--        AND l.result = 1 &#45;&#45; 只统计成功的操作-->
+<!--        GROUP BY l.repository_id, r.repository_code-->
+<!--        ),-->
+<!--        prev_day_stat AS (-->
+<!--        SELECT-->
+<!--        repository_id,-->
+<!--        end_stock AS prev_end_stock-->
+<!--        FROM daily_inventory_stat-->
+<!--        WHERE stat_date = (#{statDate} - INTERVAL '1 day')::date-->
+<!--        )-->
+<!--        SELECT-->
+<!--        #{statDate}::date AS stat_date,-->
+<!--        d.repository_id,-->
+<!--        d.repository_code,-->
+<!--        COALESCE(d.in_count, 0) AS in_count,-->
+<!--        COALESCE(d.out_count, 0) AS out_count,-->
+<!--        COALESCE(p.prev_end_stock, 0) AS begin_stock,-->
+<!--        COALESCE(d.end_stock, p.prev_end_stock, 0) AS end_stock-->
+<!--        FROM daily_operate d-->
+<!--        LEFT JOIN prev_day_stat p ON d.repository_id = p.repository_id-->
+
+<!--        &#45;&#45; 补充没有操作但需要统计的仓库（如果有必要）-->
+<!--        UNION ALL-->
+<!--        SELECT-->
+<!--        #{statDate}::date AS stat_date,-->
+<!--        r.id AS repository_id,-->
+<!--        r.repository_code,-->
+<!--        0 AS in_count,-->
+<!--        0 AS out_count,-->
+<!--        COALESCE(p.prev_end_stock, 0) AS begin_stock,-->
+<!--        COALESCE(p.prev_end_stock, 0) AS end_stock-->
+<!--        FROM repository r-->
+<!--        LEFT JOIN prev_day_stat p ON r.id = p.repository_id-->
+<!--        LEFT JOIN daily_operate d ON r.id = d.repository_id-->
+<!--        WHERE d.repository_id IS NULL-->
+<!--    </select>-->
+
+<!--    &lt;!&ndash; 删除指定日期的统计数据 &ndash;&gt;-->
+<!--    <delete id="deleteByDate">-->
+<!--        DELETE FROM daily_inventory_stat-->
+<!--        WHERE stat_date = #{statDate}-->
+<!--    </delete>-->
+
+<!--    <sql id="countAndSum">-->
+<!--        &#45;&#45; 计算指定日期的仓库进销存数据-->
+<!--        WITH daily_operate AS (-->
+<!--        &#45;&#45; 按仓库分组统计当日出入库数量-->
+<!--        SELECT-->
+<!--        repository_id,-->
+<!--        SUM(CASE WHEN operated_storage_count > 0 THEN operated_storage_count ELSE 0 END) AS in_count,-->
+<!--        SUM(CASE WHEN operated_storage_count &lt; 0 THEN ABS(operated_storage_count) ELSE 0 END) AS out_count,-->
+<!--        &#45;&#45; 取当日最后一次操作后的库存作为期末库存-->
+<!--        LAST_VALUE(after_quantity) OVER (PARTITION BY repository_id ORDER BY create_at) AS end_stock-->
+<!--        FROM logging-->
+<!--        WHERE create_at >= '统计日期 00:00:00'-->
+<!--        AND create_at &lt; '统计日期 23:59:59'-->
+<!--        GROUP BY repository_id-->
+<!--        )-->
+
+<!--    </sql>-->
+
+<!--    <select id="count1">-->
+<!--        &#45;&#45; 关联仓库信息并计算期初库存（前一天的期末库存）-->
+<!--        SELECT-->
+<!--            d.repository_id,-->
+<!--            r.repository_code,-->
+<!--            d.in_count,-->
+<!--            d.out_count,-->
+<!--            COALESCE(p.end_stock, 0) AS begin_stock,  &#45;&#45; 前一天的期末库存作为当天期初-->
+<!--            d.end_stock-->
+<!--        FROM daily_operate d-->
+<!--                 LEFT JOIN repository r ON d.repository_id = r.id-->
+<!--                 LEFT JOIN daily_inventory_stat p ON p.repository_id = d.repository_id-->
+<!--            AND p.stat_date = '统计日期'::date - INTERVAL '1 day'-->
+<!--    </select>-->
+</mapper>

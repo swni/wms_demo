@@ -1,0 +1,72 @@
+server:
+  port: 18081
+
+spring:
+  application:
+    name: wms_demo
+  output:
+    ansi:
+      enabled: always
+  config:
+    activate:
+      on-profile: dev
+  main:
+    allow-circular-references: true
+  datasource:
+    type: com.zaxxer.hikari.HikariDataSource
+    driver-class-name: org.postgresql.Driver
+    url: jdbc:postgresql://127.0.0.1:5432/wms_demo?stringtype=unspecified
+    username: shaowei
+    password: 1234561
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+    initialSize: 10
+    minIdle: 5
+    maxActive: 20
+    maxWait: 60000
+    timeBetweenEvictionRunsMillis: 60000
+    minEvictableIdleTimeMillis: 300000
+    #    validationQuery: SELECT 1 FROM DUAL
+    testWhileIdle: true
+    testOnBorrow: false
+    testOnReturn: false
+    poolPreparedStatements: true
+    #    filters: stat,wall,log4j
+    maxPoolPreparedStatementPerConnectionSize: 20
+
+
+# MyBatis-Plus ??
+mybatis-plus:
+  mapper-locations: classpath*:mapper/*.xml  # mapper??????
+  type-aliases-package: com.shendu.wms.entity  # ??????
+  configuration:
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl  # ??SQL??
+    map-underscore-to-camel-case: true  # ??????
+  global-config:
+    db-config:
+      id-type: AUTO  # ??????
+      table-prefix: t_  # ????
+      logic-delete-field: getState # ??? deleted
+      logic-delete-value: 1 # ???????
+      logic-not-delete-value: 0 # ????????
+    banner: false  # ??mybatis-plus?? banner
+
+
+nacos:
+  config:
+    bootstrap:
+      enable: true
+    group: DEFAULT_GROUP
+    namespace: wms_demo
+    username: nacos
+    password: nacos
+    context-path: /
+    access-key: 123456
+    secret-key: MTIzNDU2Nzg5MTIzNDU2Nzg5MTIzNDU2Nzg5MTIzNDU2Nzg5
+    server-addr: 127.0.0.1:8848
+    data-id: wms_demo-dev.yaml
+    type: yaml
+
+
+

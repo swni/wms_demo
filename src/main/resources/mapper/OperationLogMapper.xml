@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shendu.wms.mapper.OperationLogMapper">
+
+    <select id="selectLogPage" resultType="com.shendu.wms.entity.OperationLog">
+        SELECT * FROM sys_operation_log
+        <where>
+            <if test="module != null and module != ''">
+                AND module = #{module}
+            </if>
+            <if test="operationType != null and operationType != ''">
+                AND operation_type = #{operationType}
+            </if>
+            <if test="operatorName != null and operatorName != ''">
+                AND operator_name LIKE CONCAT('%', #{operatorName}, '%')
+            </if>
+            <if test="result != null and result != ''">
+                AND result = #{result}
+            </if>
+            <if test="startTime != null and startTime != ''">
+                AND operation_time >= to_timestamp(#{startTime}, 'yyyy-mm-dd hh24:mi:ss')
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND operation_time &lt;= to_timestamp(#{endTime}, 'yyyy-mm-dd hh24:mi:ss')
+            </if>
+        </where>
+        ORDER BY operation_time DESC
+    </select>
+</mapper>

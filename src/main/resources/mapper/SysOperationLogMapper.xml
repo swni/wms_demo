@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.shendu.wms.mapper.SysOperationLogMapper">
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id,
+        operator_id,
+        operator_name,
+        module,
+        operation_type,
+        description,
+        ip_address,
+        operation_url,
+        request_params,
+        before_data,
+        after_data,
+        result,
+        error_msg,
+        operation_time
+    </sql>
+
+    <!-- 分页查询系统操作日志 -->
+    <select id="selectPage" resultType="com.shendu.wms.entity.SysOperationLog">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM sys_operation_log
+        <where>
+            <if test="module != null and module != ''">
+                AND module = #{module}
+            </if>
+            <if test="operatorId != null">
+                AND operator_id = #{operatorId}
+            </if>
+            <if test="startTime != null and startTime != ''">
+                AND operation_time >= STR_TO_DATE(#{startTime}, '%Y-%m-%d %H:%i:%s')
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND operation_time &lt;= STR_TO_DATE(#{endTime}, '%Y-%m-%d %H:%i:%s')
+            </if>
+        </where>
+        ORDER BY operation_time DESC
+    </select>
+
+    <!-- 根据ID查询日志详情 -->
+    <select id="selectDetailById" resultType="com.shendu.wms.entity.SysOperationLog">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM sys_operation_log
+        WHERE id = #{id}
+    </select>
+
+    <!-- 插入单条日志 -->
+    <insert id="insert" parameterType="com.shendu.wms.entity.SysOperationLog">
+        INSERT INTO sys_operation_log (
+            operator_id,
+            operator_name,
+            module,
+            operation_type,
+            description,
+            ip_address,
+            operation_url,
+            request_params,
+            before_data,
+            after_data,
+            result,
+            error_msg,
+            operation_time
+        ) VALUES (
+                     #{operatorId},
+                     #{operatorName},
+                     #{module},
+                     #{operationType},
+                     #{description},
+                     #{ipAddress},
+                     #{operationUrl},
+                     #{requestParams},
+                     #{beforeData},
+                     #{afterData},
+                     #{result},
+                     #{errorMsg},
+                     #{operationTime}
+                 )
+    </insert>
+
+    <!-- 批量插入日志 -->
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO sys_operation_log (
+        operator_id,
+        operator_name,
+        module,
+        operation_type,
+        description,
+        ip_address,
+        operation_url,
+        request_params,
+        before_data,
+        after_data,
+        result,
+        error_msg,
+        operation_time
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.operatorId},
+            #{item.operatorName},
+            #{item.module},
+            #{item.operationType},
+            #{item.description},
+            #{item.ipAddress},
+            #{item.operationUrl},
+            #{item.requestParams},
+            #{item.beforeData},
+            #{item.afterData},
+            #{item.result},
+            #{item.errorMsg},
+            #{item.operationTime}
+            )
+        </foreach>
+    </insert>
+
+    <!-- 清理过期日志 -->
+    <delete id="cleanExpiredLogs">
+        DELETE FROM sys_operation_log
+        WHERE operation_time &lt; DATE_SUB(NOW(), INTERVAL #{days} DAY)
+    </delete>
+</mapper>

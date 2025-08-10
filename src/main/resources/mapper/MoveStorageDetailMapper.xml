@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shendu.wms.mapper.MoveStorageDetailMapper">
+
+    <select id="selectByMoveStorageId" resultType="com.shendu.wms.entity.MoveStorageDetail">
+        SELECT * FROM move_storage_detail
+        WHERE move_storage_id = #{moveStorageId}
+        ORDER BY id ASC
+    </select>
+
+    <insert id="batchInsert">
+        INSERT INTO move_storage_detail (
+            move_storage_id, from_logic_repo_id, to_logic_repo_id,
+            from_storage_location_id, to_storage_location_id, sku,
+            move_count, create_at, create_by, update_at, update_by
+        ) VALUES
+        <foreach collection="details" item="detail" separator=",">
+            (
+                #{detail.moveStorageId}, #{detail.fromLogicRepoId}, #{detail.toLogicRepoId},
+                #{detail.fromStorageLocationId}, #{detail.toStorageLocationId}, #{detail.sku},
+                #{detail.moveCount}, #{detail.createAt}, #{detail.createBy},
+                #{detail.updateAt}, #{detail.updateBy}
+            )
+        </foreach>
+    </insert>
+</mapper>

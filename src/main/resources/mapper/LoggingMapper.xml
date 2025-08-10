@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shendu.wms.mapper.LoggingMapper">
+
+    <select id="selectPage" resultType="com.shendu.wms.entity.Logging">
+        SELECT * FROM logging
+        <where>
+            <if test="orderCode != null and orderCode != ''">
+                AND order_code LIKE CONCAT('%', #{orderCode}, '%')
+            </if>
+            <if test="orderType != null">
+                AND order_type = #{orderType}
+            </if>
+            <if test="repositoryId != null">
+                AND repository_id = #{repositoryId}
+            </if>
+            <if test="logicRepositoryId != null">
+                AND logic_repository_id = #{logicRepositoryId}
+            </if>
+            <if test="sku != null and sku != ''">
+                AND sku LIKE CONCAT('%', #{sku}, '%')
+            </if>
+            <if test="result != null">
+                AND result = #{result}
+            </if>
+            <if test="startTime != null">
+                AND create_at >= #{startTime}
+            </if>
+            <if test="endTime != null">
+                AND create_at &lt;= #{endTime}
+            </if>
+        </where>
+        ORDER BY create_at DESC
+    </select>
+
+    <select id="selectByOrder" resultType="com.shendu.wms.entity.Logging">
+        SELECT * FROM logging
+        WHERE order_code = #{orderCode}
+          AND order_type = #{orderType}
+        ORDER BY create_at DESC
+    </select>
+
+    <select id="selectBySku" resultType="com.shendu.wms.entity.Logging">
+        SELECT * FROM logging
+        WHERE sku = #{sku}
+        <if test="repositoryId != null">
+            AND repository_id = #{repositoryId}
+        </if>
+        ORDER BY create_at DESC
+    </select>
+
+    <insert id="batchInsert">
+        INSERT INTO logging (
+        order_code, order_type, repository_id, logic_repository_id,
+        storage_location_id, sku, operated_storage_count, result,
+        remark, create_at, create_by, update_at, update_by
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.orderCode}, #{item.orderType}, #{item.repositoryId}, #{item.logicRepositoryId},
+            #{item.storageLocationId}, #{item.sku}, #{item.operatedStorageCount}, #{item.result},
+            #{item.remark}, #{item.createAt}, #{item.createBy}, #{item.updateAt}, #{item.updateBy}
+            )
+        </foreach>
+    </insert>
+</mapper>

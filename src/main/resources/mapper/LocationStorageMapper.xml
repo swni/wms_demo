@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shendu.wms.mapper.LocationStorageMapper">
+
+    <sql id="Base_Column_List">
+        id
+        , repository_id, logic_repository_id, storage_location_id, sku,
+        product_count, locked_count, create_at, create_by,
+        update_at, update_by
+    </sql>
+
+    <select id="selectByStorageLocationId" resultType="com.shendu.wms.entity.LocationStorage">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM location_storage
+        WHERE storage_location_id = #{storageLocationId}
+        ORDER BY sku
+    </select>
+
+    <select id="selectByLogicRepositoryId" resultType="com.shendu.wms.entity.LocationStorage">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM location_storage
+        WHERE logic_repository_id = #{logicRepositoryId}
+        ORDER BY storage_location_id, sku
+    </select>
+
+    <select id="selectByLocationAndSku" resultType="com.shendu.wms.entity.LocationStorage">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM location_storage
+        WHERE storage_location_id = #{storageLocationId}
+        AND sku = #{sku}
+    </select>
+
+    <select id="selectByLogicRepoAndSku" resultType="com.shendu.wms.entity.LocationStorage">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM location_storage
+        WHERE logic_repository_id = #{logicRepositoryId}
+        AND sku = #{sku}
+    </select>
+
+    <update id="updateStock">
+        UPDATE location_storage
+        SET product_count = product_count + #{productCountChange},
+        locked_count = locked_count + #{lockedCountChange},
+        update_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+        AND (product_count + #{productCountChange}) >= 0
+        AND (locked_count + #{lockedCountChange}) >= 0
+        AND (locked_count + #{lockedCountChange}) &lt;= (product_count + #{productCountChange})
+    </update>
+
+    <insert id="insert" parameterType="com.shendu.wms.entity.LocationStorage">
+        INSERT INTO location_storage (repository_id, logic_repository_id, storage_location_id, sku,
+                                      product_count, locked_count, create_at, create_by,
+                                      update_at, update_by)
+        VALUES (#{repositoryId}, #{logicRepositoryId}, #{storageLocationId}, #{sku},
+                #{productCount}, #{lockedCount}, #{createAt}, #{createBy},
+                #{updateAt}, #{updateBy})
+    </insert>
+
+    <update id="updateById" parameterType="com.shendu.wms.entity.LocationStorage">
+        UPDATE location_storage
+        <set>
+            <if test="repositoryId != null">repository_id = #{repositoryId},</if>
+            <if test="logicRepositoryId != null">logic_repository_id = #{logicRepositoryId},</if>
+            <if test="storageLocationId != null">storage_location_id = #{storageLocationId},</if>
+            <if test="sku != null">sku = #{sku},</if>
+            <if test="productCount != null">product_count = #{productCount},</if>
+            <if test="lockedCount != null">locked_count = #{lockedCount},</if>
+            <if test="updateAt != null">update_at = #{updateAt},</if>
+            <if test="updateBy != null">update_by = #{updateBy}</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+</mapper>
+    

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shendu.wms.mapper.OutboundOrderMapper">
+
+    <select id="selectByOrderCode" resultType="com.shendu.wms.entity.OutboundOrder">
+        SELECT * FROM outbound_order
+        WHERE outbound_order_code = #{orderCode}
+    </select>
+
+    <select id="selectByRepositoryAndStatus" resultType="com.shendu.wms.entity.OutboundOrder">
+        SELECT * FROM outbound_order
+        WHERE repository_id = #{repositoryId}
+          AND status = #{status}
+        ORDER BY create_at DESC
+    </select>
+</mapper>

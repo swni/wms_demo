@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.shendu.wms.mapper.PickingGuideMapper">
+
+    <sql id="common_select">
+        WITH picking_data AS (
+        <!-- 预分配记录 -->
+        <if test="includeAllocated">
+            SELECT
+            pa.id AS pre_allocation_id,
+            NULL AS pre_occupation_id,
+            pa.outbound_order_id,
+            pa.outbound_order_detail_id,
+            pa.outbound_order_code,
+            pa.sku,
+            p.name AS product_name,
+            pa.repository_id,
+            r.name AS repository_name,
+            pa.location_id,
+            sl.code AS location_code,
+            sl.name AS location_name,
+            sl.area AS location_area,
+            pa.allocate_count,
+            0 AS occupy_count,
+            od.provided_count AS picked_count,
+            (pa.allocate_count - od.provided_count) AS pending_count,
+            1 AS guide_type,
+            CASE
+            WHEN pa.allocate_count = od.provided_count THEN 3
+            WHEN od.provided_count > 0 THEN 2
+            ELSE 1
+            END AS status,
+            -- 根据库位区域和编码生成拣货顺序
+            ROW_NUMBER() OVER (ORDER BY sl.area, sl.code) AS picking_sequence
+            FROM pre_allocation_result pa
+            LEFT JOIN outbound_order_detail od ON pa.outbound_order_detail_id = od.id
+            LEFT JOIN product p ON od.product_id = p.id
+            LEFT JOIN repository r ON pa.repository_id = r.id
+            LEFT JOIN storage_location sl ON pa.location_id = sl.id
+            WHERE pa.outbound_order_id = #{outboundOrderId}
+            AND pa.status = 1  -- 已分配状态
+            UNION ALL
+        </if>
+
+        <!-- 预占记录 -->
+        <if test="includeOccupied">
+            SELECT
+            po.pre_allocation_id,
+            po.id AS pre_occupation_id,
+            po.outbound_order_id,
+            po.outbound_order_detail_id,
+            po.outbound_order_code,
+            po.sku,
+            p.name AS product_name,
+            po.repository_id,
+            r.name AS repository_name,
+            po.location_id,
+            sl.code AS location_code,
+            sl.name AS location_name,
+            sl.area AS location_area,
+            pa.allocate_count,
+            po.occupy_count,
+            od.provided_count AS picked_count,
+            (po.occupy_count - (po.release_count + od.provided_count)) AS pending_count,
+            2 AS guide_type,
+            CASE
+            WHEN (po.occupy_count - po.release_count) = od.provided_count THEN 3
+            WHEN od.provided_count > 0 THEN 2
+            ELSE 1
+            END AS status,
+            -- 根据库位区域和编码生成拣货顺序
+            ROW_NUMBER() OVER (ORDER BY sl.area, sl.code) AS picking_sequence
+            FROM pre_occupation_result po
+            LEFT JOIN pre_allocation_result pa ON po.pre_allocation_id = pa.id
+            LEFT JOIN outbound_order_detail od ON po.outbound_order_detail_id = od.id
+            LEFT JOIN product p ON od.product_id = p.id
+            LEFT JOIN repository r ON po.repository_id = r.id
+            LEFT JOIN storage_location sl ON po.location_id = sl.id
+            WHERE po.outbound_order_id = #{outboundOrderId}
+            AND po.status IN (1, 2)  -- 已预占或部分释放状态
+        </if>
+        )
+        SELECT * FROM picking_data
+        ORDER BY picking_sequence ASC
+    </sql>
+    <select id="selectPickingLocations" resultType="com.shendu.wms.entity.PickingLocationGuide">
+        <include refid="common_select"/>
+    </select>
+
+    <select id="selectBySequence" resultType="com.shendu.wms.entity.PickingLocationGuide">
+        SELECT * FROM (
+        <include refid="common_select"/>
+        ) AS subquery
+        WHERE picking_sequence = #{sequence}
+    </select>
+
+    <select id="selectMaxSequence" resultType="java.lang.Integer">
+        SELECT MAX(picking_sequence) FROM (
+        <include refid="common_select"/>
+        ) AS subquery
+    </select>
+</mapper>
